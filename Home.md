@@ -1,34 +1,92 @@
-# MindPalace Wiki
+# MindPalace
 
-Android-first deterministic 2D/3D Rust game engine and AI-native headless CLI.
+Android-first deterministic 2D/3D Rust game engine & AI-native headless CLI.
 
-## Live Renders
+[![Rust](https://img.shields.io/badge/rust-1.96%2B-orange)](https://www.rust-lang.org/)
+[![Android 16 KB](https://img.shields.io/badge/Android-16%20KB%20page--size%20aligned-blue)](Android-and-Monetization)
+[![Base APK](https://img.shields.io/badge/base%20arm64%20APK-%3C%205%20MB-green)](Android-and-Monetization)
+[![Version](https://img.shields.io/badge/version-v0.1.0-blue)](#)
+[![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](https://github.com/AhmedAlDiab/MindPalace-The-Open-Game-Engine/blob/main/LICENSE-MIT)
 
-| Star Sweeper (`m2_arcade`) | Hybrid 3D (`m4_hybrid_3d`) |
+## Live screenshots
+
+<table>
+<tr>
+<td align="center"><img src="images/star-sweeper.png" width="260" alt="Star Sweeper 2D Arcade" /><br/><b>Star Sweeper (m2_arcade)</b> — 4.25 MB arm64-v8a APK · 0 hot-loop heap allocs</td>
+<td align="center"><img src="images/hybrid-3d.png" width="260" alt="M4 Hybrid 3D + 2D HUD" /><br/><b>Hybrid 3D (m4_hybrid_3d)</b> — 3.97 MB arm64-v8a APK · GLES3 depth + 2D MSDF HUD</td>
+</tr>
+</table>
+
+## Why MindPalace?
+
+1. **AI-native headless CLI** — `validate`, `sim`, `snap`, `bench`, `build android`, all with pure `--json` stdout and strict `0–4` exit codes, so agents can branch on results mechanically.
+2. **Structural 60 Hz determinism** — `FixedClock`, Xoshiro256++ RNG, `BTreeMap`-ordered ECS iteration, and a canonical `state_hash` that is byte-identical across host and Android.
+3. **Hard-enforced packaging limits** — base `arm64-v8a` APK strictly `< 5,000,000 B` and 16 KB ELF page-size alignment (`4/4` `LOAD` segments at `0x4000`, `zipalign -c -P 16 4` clean), both gated in CI scripts.
+4. **Zero-overhead compile-out monetization** — `mindpalace.toml` switches for AdMob `25.5.0`, Unity LevelPlay `9.6.0`, Play Billing `9.1.0`, Play Games v2 `22.1.0`; the base APK contains no SDK classes (verified by DEX bytecode + manifest scans).
+5. **Proven zero-allocation hot loops** — 5 automated `#[global_allocator]` integration test suites prove the simulation tick, quad batching, touch ingestion, audio mixer callback and 3D uniform path allocate 0 heap bytes.
+6. **Opt-in modular GLES3 3D** — `mp_render_3d` adds `0 KB` to 2D-only games and composites cleanly with `mp_render_2d` in a single `wgpu::CommandEncoder` (one clear, depth-tested 3D pass, `LoadOp::Load` 2D HUD overlay).
+
+## Verified benchmarks & metrics
+
+| Area | Metric | Verified value |
+|---|---|---|
+| Workspace quality | `cargo test --workspace` | **139 passed, 0 failed** |
+| Workspace quality | `cargo fmt --all -- --check` + `cargo clippy --workspace --all-targets -- -D warnings` | both clean |
+| Workspace quality | zero-allocation suites | **5/5 ok, 0 allocations** (`mp_audio`, `mp_render_2d`, `mp_render_3d`, `mp_runtime`, `m2_arcade`) |
+| `m2_arcade` (2D Star Sweeper) | `arm64-v8a` release APK | **4,253,590 B (4.06 MiB)** — 16 KB `4/4` `0x4000` + `zipalign` PASS |
+| `m2_arcade` | release AAB | **8,339,038 B** |
+| `m2_arcade` | determinism `state_hash` | **`1781c3e031c5840f`** (600 ticks, seed 42, `test-input.json`, 174 entities) |
+| `m4_hybrid_3d` (3D + 2D HUD) | `arm64-v8a` release APK | **3,973,382 B (3.79 MiB)** — 16 KB `4/4` `0x4000` + `zipalign` PASS |
+| `m4_hybrid_3d` | lock/unlock stress | **50/50 cycles PASS**, constant PID, crash-free surface recreation |
+| `mp bench --quads 2000 --frames 600` | batch build avg / max | **0.3118 ms / 0.9183 ms** |
+| `mp bench --quads 2000 --frames 600` | p95 frame | **0.7935 ms** |
+| Android lifecycle | lock/unlock + notification shade | 50/50 surface recreations without PID change; `LostFocus` pauses sim + audio; `AudioFocus` re-acquired safely |
+
+## 5-minute quickstart
+
+```powershell
+# Full workspace test suite (host)
+cargo test --workspace
+
+# Toolchain + GPU check
+cargo run -p mp_cli -- doctor
+
+# Validate the Star Sweeper scene
+cargo run -p mp_cli -- validate examples/m2_arcade
+
+# Deterministic replay with a hash assertion (exit 3 on divergence)
+cargo run -p mp_cli -- sim --ticks 600 --seed 42 --input examples/m2_arcade/test-input.json --expect 1781c3e031c5840f --json examples/m2_arcade
+
+# Interactive desktop preview with live hot reload
+cargo run -p mp_cli -- preview examples/m2_arcade
+
+# Headless hybrid 3D screenshot (writes hybrid-3d.png)
+cargo run -p m4_hybrid_3d --release -- --snapshot hybrid-3d.png
+
+# Build the Android APK through the project-local Gradle shell
+cargo run -p mp_cli --release -- build android --release --apk examples/m2_arcade
+```
+
+## Documentation
+
+| Document | Contents |
 |---|---|
-| <img src="images/star-sweeper.png" width="240" alt="Star Sweeper 2D Arcade" /> | <img src="images/hybrid-3d.png" width="240" alt="M4 Hybrid 3D + 2D HUD" /> |
-| 2D pooled arcade · `4,253,590 B` `arm64-v8a` APK · `0` hot-loop heap allocs | Lit rotating 3D cube (`Depth24Plus`) + 2D MSDF HUD · `3,973,382 B` `arm64-v8a` APK |
+| [docs/GETTING_STARTED.md](Getting-Started) | Toolchain, host setup, zero-alloc suites, Android builds, troubleshooting |
+| [docs/CLI_REFERENCE.md](CLI-Reference) | Every `mp` subcommand, flags, `--json` contract, exit codes, `mindpalace.toml` schema |
+| [docs/ARCHITECTURE.md](Architecture) | Crate map, determinism guarantees, render pipeline composition, lifecycle model |
+| [docs/ANDROID_AND_MONETIZATION.md](Android-and-Monetization) | 16 KB compliance, `< 5 MB` gate, feature-gated SDK matrix, JNI wire protocol |
+| [docs/AI_AGENT_WORKFLOW.md](AI-Agent-Workflow) | Headless verification loop and CI/agent exit-code branching |
+| [CHANGELOG.md](https://github.com/AhmedAlDiab/MindPalace-The-Open-Game-Engine/blob/main/CHANGELOG.md) | Keep-a-Changelog release history (M0–M4) |
+| [CONTRIBUTING.md](https://github.com/AhmedAlDiab/MindPalace-The-Open-Game-Engine/blob/main/CONTRIBUTING.md) | Hard invariants and the exact local verification commands |
 
-## Wiki Pages
+## Roadmap (planned / not yet implemented)
 
-- [Getting Started](Getting-Started) — Toolchain setup (`Rust 1.96+`, `NDK 28.2.13676358`, `Gradle 9.3.1`, `AGP 9.1.1`, `wgpu 31.0.0`), `mp doctor`, desktop preview, and Android APK/AAB builds.
-- [CLI Reference](CLI-Reference) — All `mp` subcommands, `--json` and `--no-daemon` rules, exit codes `0–4`, and `mindpalace.toml` schema.
-- [Architecture](Architecture) — Workspace crates (`mp_core` through `mp_android`), deterministic 60 Hz simulation, single-encoder `RenderPipeline` 3D+2D composition, zero-alloc gates, and Android lifecycle.
-- [Android & Monetization](Android-and-Monetization) — 16 KB alignment (`0x4000` + `zipalign`), `< 5,000,000 B` base APK gate, feature-gated AdMob/LevelPlay/Billing/Play Games v2, event-driven `EngineShim` JNI, and `MessageId` table (`0x0001–0x003F`).
-- [AI Agent Workflow](AI-Agent-Workflow) — Headless `validate` / `sim --expect` / `snap` / `build android` loop with machine-readable `--json` output and exit-code branching.
+- `mp mcp` — stdio MCP server exposing `validate`/`sim`/`snap`/`build` to agent hosts.
+- Android Keystore encrypted `StorageService` for sealed save data.
+- Declarative 3D scenes & glTF/OBJ mesh baking (`mp bake mesh`).
+- `mp new` generating a ready-to-build Android Gradle shell per project.
+- Desktop 3D preview window and iOS export target.
 
-## Verified Metrics (2026-12-08)
+## License
 
-| Gate / Metric | Verified Result |
-|---|---|
-| Workspace tests | `139 passed, 0 failed` |
-| Zero-allocation suites | `5/5` passed (`0` heap allocations in `mp_audio`, `mp_render_2d`, `mp_render_3d`, `mp_runtime`, `m2_arcade`) |
-| `m2_arcade` `arm64-v8a` APK / AAB | `4,253,590 B` APK · `8,339,038 B` AAB · hash `1781c3e031c5840f` (600 ticks, seed 42, `test-input.json`) |
-| `m4_hybrid_3d` `arm64-v8a` APK | `3,973,382 B` (`4/4` `0x4000` alignment + `zipalign` PASS · 50/50 lock/unlock stress PASS) |
-| `mp bench --quads 2000 --frames 600` | `avg_batch_build_ms 0.3118` · `max 0.9183` · `p95_frame_ms 0.7935` |
-| Fresh `2d-arcade` scaffold | `600` ticks, seed `42` → `04f1d8d81584f121` |
-
-## Repository Links
-
-- [CHANGELOG](https://github.com/AhmedAlDiab/MindPalace-The-Open-Game-Engine/blob/main/CHANGELOG.md)
-- [CONTRIBUTING](https://github.com/AhmedAlDiab/MindPalace-The-Open-Game-Engine/blob/main/CONTRIBUTING.md)
+Dual-licensed under the [MIT License](https://github.com/AhmedAlDiab/MindPalace-The-Open-Game-Engine/blob/main/LICENSE-MIT) or the [Apache License, Version 2.0](https://github.com/AhmedAlDiab/MindPalace-The-Open-Game-Engine/blob/main/LICENSE-APACHE), at your option.
