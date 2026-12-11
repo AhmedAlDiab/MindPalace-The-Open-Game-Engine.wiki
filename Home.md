@@ -23,7 +23,7 @@ Android-first deterministic 2D/3D Rust game engine & AI-native headless CLI.
 2. **Structural 60 Hz determinism** — `FixedClock`, Xoshiro256++ RNG, `BTreeMap`-ordered ECS iteration, and a canonical `state_hash` that is byte-identical across host and Android.
 3. **Hard-enforced packaging limits** — base `arm64-v8a` APK strictly `< 5,000,000 B` and 16 KB ELF page-size alignment (`4/4` `LOAD` segments at `0x4000`, `zipalign -c -P 16 4` clean), enforced by `mp build android --release` and re-checkable on any artifact with `scripts/verify-16kb.ps1`; `scripts/verify-release-artifacts.ps1` audits badging, signing and debug symbols.
 4. **Zero-overhead compile-out monetization** — `mindpalace.toml` switches for AdMob `25.5.0`, Unity LevelPlay `9.6.0`, Play Billing `9.1.0`, Play Games v2 `22.1.0`; the base APK contains no SDK classes (verified by DEX bytecode + manifest scans).
-5. **Proven zero-allocation hot loops** — 7 automated `#[global_allocator]` integration test suites prove the simulation tick, quad batching, touch ingestion, audio mixer callback and OGG stream pull, warmed 3D uniform math and warmed HUD layout allocate 0 heap bytes.
+5. **Proven zero-allocation hot loops** — 8 automated `#[global_allocator]` integration test suites prove the simulation tick, quad batching, touch ingestion, audio mixer callback and OGG stream pull, warmed 3D uniform math, warmed HUD layout and the end-to-end `m2_arcade` tick allocate 0 heap bytes.
 6. **Opt-in modular GLES3 3D** — `mp_render_3d` adds `0 KB` to 2D-only games and composites cleanly with `mp_render_2d` in a single `wgpu::CommandEncoder` (one clear, depth-tested 3D pass, `LoadOp::Load` 2D HUD overlay).
 
 ## Verified benchmarks & metrics
@@ -65,7 +65,7 @@ cargo run -p mp_cli -- preview examples/m2_arcade
 cargo run -p m4_hybrid_3d --release -- --snapshot hybrid-3d.png
 
 # Build the Android APK through the project-local Gradle shell
-cargo run -p mp_cli --release -- build android --release --apk examples/m2_arcade
+cargo run -p mp_cli --release -- build android --release --apk --allow-debug-signing examples/m2_arcade
 ```
 
 ## Documentation
@@ -77,8 +77,10 @@ cargo run -p mp_cli --release -- build android --release --apk examples/m2_arcad
 | [docs/ARCHITECTURE.md](Architecture) | Crate map, determinism guarantees, render pipeline composition, lifecycle model |
 | [docs/ANDROID_AND_MONETIZATION.md](Android-and-Monetization) | 16 KB compliance, `< 5 MB` gate, feature-gated SDK matrix, JNI wire protocol |
 | [docs/AI_AGENT_WORKFLOW.md](AI-Agent-Workflow) | Headless verification loop and CI/agent exit-code branching |
+| [docs/GAME_DEV_GUIDE.md](Game-Dev-Guide) | End-to-end game build: scaffold, assets, monetization ids, upload checklist |
 | [CHANGELOG.md](https://github.com/AhmedAlDiab/MindPalace-The-Open-Game-Engine/blob/main/CHANGELOG.md) | Keep-a-Changelog release history (M0–M4) |
 | [CONTRIBUTING.md](https://github.com/AhmedAlDiab/MindPalace-The-Open-Game-Engine/blob/main/CONTRIBUTING.md) | Hard invariants and the exact local verification commands |
+| [SECURITY.md](https://github.com/AhmedAlDiab/MindPalace-The-Open-Game-Engine/blob/main/SECURITY.md) | Supported versions and how to report a vulnerability privately |
 
 ## Roadmap (planned / not yet implemented)
 

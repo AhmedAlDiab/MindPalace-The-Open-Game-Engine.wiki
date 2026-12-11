@@ -4,3 +4,4 @@
 * [Architecture](Architecture)
 * [Android & Monetization](Android-and-Monetization)
 * [AI Agent Workflow](AI-Agent-Workflow)
+* [Game Dev Guide](Game-Dev-Guide)
