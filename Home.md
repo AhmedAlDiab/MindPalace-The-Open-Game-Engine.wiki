@@ -131,7 +131,8 @@ to `0x4000` (16 KB). Release builds without a release key fail unless you pass
 ## Documentation
 
 - [Getting started](Getting-Started) · [Game development guide](Game-Dev-Guide) · [Android and monetization](Android-and-Monetization). APK builds run `:app:verifyApk` and support single-ABI releases; AABs require `--abi all`.
-- [Agent workflow](AI-Agent-Workflow) · [CLI reference](CLI-Reference) · [llms.txt](https://github.com/AhmedAlDiab/MindPalace-The-Open-Game-Engine/blob/main/llms.txt). Skill pack v31 has identity `35c62196fe5d401f`. Run `mp doctor --api-diff --json` in a project to check compatibility.
+- [Agent workflow](AI-Agent-Workflow) · [CLI reference](CLI-Reference) · [llms.txt](https://github.com/AhmedAlDiab/MindPalace-The-Open-Game-Engine/blob/main/llms.txt). Skill pack v32 has identity `2c5b4205d6194c68`. Run `mp doctor --api-diff --json` in a project to check compatibility.
+- For Luau `mp.*` callbacks, start with `references/rust-api.md` in the generated pack or the [game development guide](Game-Dev-Guide). `mp capabilities --json` lists CLI commands, not script functions.
 - [Architecture](Architecture) · [3D status (M12.1)](Architecture#3d-status-m121). See how `CameraView::fit_design` centers the design space and how the HUD overlays the 3D pass.
 - [Changelog](https://github.com/AhmedAlDiab/MindPalace-The-Open-Game-Engine/blob/main/CHANGELOG.md) · [Contributing](https://github.com/AhmedAlDiab/MindPalace-The-Open-Game-Engine/blob/main/CONTRIBUTING.md) · [Security](https://github.com/AhmedAlDiab/MindPalace-The-Open-Game-Engine/blob/main/SECURITY.md)
 
